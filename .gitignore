@@ -1,0 +1,19 @@
+# Build artifacts
+build/
+bin/
+*.o
+*.out
+*.exe
+
+# SystemC output
+*.vcd
+*.wif
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
