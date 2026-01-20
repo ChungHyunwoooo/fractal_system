@@ -19,18 +19,22 @@ src/
 
 ### Requirements
 - C++17 compiler (g++ 7.0+)
-- SystemC 2.3.x (lectures 02-06)
+- SystemC 2.3.4 (included as submodule, built automatically)
 
-### Setup SystemC
+### Clone and Build
 ```bash
-./scripts/setup_systemc.sh
-# OR
-export SYSTEMC_HOME=/path/to/systemc
+# Clone with submodules
+git clone --recursive https://github.com/yourusername/fractal_system.git
+cd fractal_system
+
+# Build all (SystemC will be built automatically on first run)
+make all              # Build lectures 01-06
 ```
 
-### Build All
+If you already cloned without `--recursive`:
 ```bash
-make all              # Build lectures 01-06
+git submodule update --init --recursive
+make all
 ```
 
 ### Build & Run Individual Lectures
@@ -253,8 +257,19 @@ This is why hardware acceleration gives **37x speedup**!
 - Ensure simulation completes full frame
 - Look for BMP files in current directory
 
-### SystemC not found
+### SystemC not found or build fails
+**Cause**: Submodule not initialized or build error
+
+**Solution**:
 ```bash
+# Initialize submodule if not done already
+git submodule update --init --recursive
+
+# Clean and rebuild SystemC
+rm -rf external/systemc external/systemc-src/build
+make systemc
+
+# Or set custom SystemC path (optional)
 export SYSTEMC_HOME=/path/to/systemc
 export LD_LIBRARY_PATH=$SYSTEMC_HOME/lib-linux64:$LD_LIBRARY_PATH
 ```

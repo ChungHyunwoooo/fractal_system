@@ -5,6 +5,11 @@ bin/
 *.out
 *.exe
 
+# SystemC build and installation
+external/systemc/
+external/systemc-src/build/
+external/*.tar.gz
+
 # SystemC output
 *.vcd
 *.wif

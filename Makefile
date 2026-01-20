@@ -12,6 +12,7 @@ CXXFLAGS := -std=c++17 -Wall -Wextra
 OPTFLAGS := -O2
 
 # SystemC settings
+SYSTEMC_SRC := $(EXTERNAL_DIR)/systemc-src
 SYSTEMC_PATH := $(EXTERNAL_DIR)/systemc
 ifeq ($(wildcard $(SYSTEMC_PATH)/include/systemc.h),)
     ifdef SYSTEMC_HOME
@@ -19,9 +20,11 @@ ifeq ($(wildcard $(SYSTEMC_PATH)/include/systemc.h),)
     endif
 endif
 
-# Detect lib directory (lib or lib-linux64)
+# Detect lib directory (lib, lib64, or lib-linux64)
 ifneq ($(wildcard $(SYSTEMC_PATH)/lib-linux64),)
     SYSTEMC_LIB := $(SYSTEMC_PATH)/lib-linux64
+else ifneq ($(wildcard $(SYSTEMC_PATH)/lib64),)
+    SYSTEMC_LIB := $(SYSTEMC_PATH)/lib64
 else
     SYSTEMC_LIB := $(SYSTEMC_PATH)/lib
 endif
@@ -31,7 +34,30 @@ SYSTEMC_LIBDIR := -L$(SYSTEMC_LIB)
 SYSTEMC_LIBS := -lsystemc
 SYSTEMC_RPATH := -Wl,-rpath,$(SYSTEMC_LIB)
 
-.PHONY: all clean help dirs \
+# Build SystemC from submodule if needed
+.PHONY: systemc
+systemc:
+	@if [ ! -f "$(SYSTEMC_PATH)/include/systemc.h" ]; then \
+		echo "Building SystemC 2.3.4 from submodule..."; \
+		if [ ! -d "$(SYSTEMC_SRC)" ]; then \
+			echo "Error: SystemC submodule not found. Run: git submodule update --init --recursive"; \
+			exit 1; \
+		fi; \
+		mkdir -p $(SYSTEMC_SRC)/build; \
+		INSTALL_DIR=$$(cd . && pwd)/$(SYSTEMC_PATH); \
+		cd $(SYSTEMC_SRC)/build && \
+		cmake .. -DCMAKE_CXX_STANDARD=17 \
+			-DCMAKE_INSTALL_PREFIX="$$INSTALL_DIR" \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DBUILD_SHARED_LIBS=OFF && \
+		$(MAKE) -j$$(nproc) && \
+		$(MAKE) install && \
+		echo "SystemC built and installed to $(SYSTEMC_PATH)"; \
+	else \
+		echo "SystemC already built at $(SYSTEMC_PATH)"; \
+	fi
+
+.PHONY: all clean help dirs systemc \
         lecture01 lecture02 lecture03 lecture04 lecture05 lecture06 \
         run-lecture01 run-lecture02 run-lecture03 run-lecture04 run-lecture05 run-lecture06
 
@@ -54,7 +80,7 @@ lecture01: dirs
 		-o $(BIN_DIR)/lecture01
 
 # Lecture 02: AXI simple protocol
-lecture02: dirs
+lecture02: dirs systemc
 	@echo "Building Lecture 02 (AXI Simple)..."
 	$(CXX) $(CXXFLAGS) $(SYSTEMC_INCLUDE) -I$(SRC_DIR)/common \
 		-c $(SRC_DIR)/02_axi_simple/main.cpp \
@@ -64,7 +90,7 @@ lecture02: dirs
 		-o $(BIN_DIR)/lecture02
 
 # Lecture 03: AXI bus with arbitration
-lecture03: dirs
+lecture03: dirs systemc
 	@echo "Building Lecture 03 (AXI Bus)..."
 	$(CXX) $(CXXFLAGS) $(SYSTEMC_INCLUDE) -I$(SRC_DIR)/common \
 		-c $(SRC_DIR)/03_axi_bus/main.cpp \
@@ -74,7 +100,7 @@ lecture03: dirs
 		-o $(BIN_DIR)/lecture03
 
 # Lecture 04: CPU-only fractal system
-lecture04: dirs
+lecture04: dirs systemc
 	@echo "Building Lecture 04 (Fractal CPU)..."
 	$(CXX) $(CXXFLAGS) -DBROT_SOFTWARE -DCOMPILE_CPU_COPY $(SYSTEMC_INCLUDE) -I$(SRC_DIR)/common \
 		-c $(SRC_DIR)/04_fractal_cpu/main.cpp \
@@ -84,7 +110,7 @@ lecture04: dirs
 		-o $(BIN_DIR)/lecture04
 
 # Lecture 05: Fractal with DMAC
-lecture05: dirs
+lecture05: dirs systemc
 	@echo "Building Lecture 05 (Fractal + DMAC)..."
 	$(CXX) $(CXXFLAGS) -DBROT_SOFTWARE -DCOMPILE_DMAC_INTERRUPT $(SYSTEMC_INCLUDE) -I$(SRC_DIR)/common \
 		-c $(SRC_DIR)/05_fractal_dmac/main.cpp \
@@ -94,7 +120,7 @@ lecture05: dirs
 		-o $(BIN_DIR)/lecture05
 
 # Lecture 06: Full hardware accelerated
-lecture06: dirs
+lecture06: dirs systemc
 	@echo "Building Lecture 06 (Hardware Accel)..."
 	$(CXX) $(CXXFLAGS) -DBROT_HARDWARE_INTERRUPT -DCOMPILE_DMAC_INTERRUPT $(SYSTEMC_INCLUDE) -I$(SRC_DIR)/common \
 		-c $(SRC_DIR)/06_fractal_hardware/main.cpp \
@@ -148,4 +174,4 @@ help:
 	@echo "  make run-lecture01    - Run lecture 1"
 	@echo "  make clean            - Remove all build artifacts"
 	@echo ""
-	@echo "SystemC: Set SYSTEMC_HOME or use ./scripts/setup_systemc.sh"
+	@echo "SystemC: Automatically built from submodule on first 'make'"
